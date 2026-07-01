@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw StreamFlow CSV sources loaded via DuckDB"
+    tables:
+      - name: customers
+        description: "One row per customer, signup metadata"
+      - name: subscriptions
+        description: "Event-driven subscription periods"
+      - name: billing_transactions
+        description: "Billing records — note CUST-XXXXX ID format mismatch"
+      - name: usage_events
+        description: "Daily usage activity events"
+      - name: support_tickets
+        description: "Customer support ticket log"

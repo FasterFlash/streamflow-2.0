@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "One row per customer with all churn prediction features"
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+      - name: acquisition_channel
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['organic_search', 'referral', 'content', 'partnership', 'paid_ads']
+      - name: is_churned
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0, 1]
+      - name: tenure_months
+        tests:
+          - not_null
+
+  - name: fct_subscriptions
+    description: "One row per subscription period with enriched context"
+    columns:
+      - name: subscription_id
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['active', 'churned', 'converted', 'downgraded', 'upgraded']
+
+  - name: fct_mrr_movements
+    columns:
+      - name: mrr_month
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_cohort_retention
+    columns:
+      - name: retention_rate_pct
+        tests:
+          - not_null
