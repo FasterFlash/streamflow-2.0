@@ -1,422 +1,171 @@
-# 📊 StreamFlow Analytics
+# StreamFlow 2.0 — a decision-driven SaaS simulator
 
-<div align="center">
+A synthetic SaaS business (Basic / Pro subscriptions, free trials, win-back campaigns) where
+**your decisions change customer behaviour**, and every number on the dashboards is rebuilt
+from an append-only event log with dbt and reconciled against an independent engine ledger.
 
-![dbt](https://img.shields.io/badge/dbt-1.11-FF694B?style=for-the-badge&logo=dbt&logoColor=white)
-![DuckDB](https://img.shields.io/badge/DuckDB-0.10-FCD703?style=for-the-badge&logo=duckdb&logoColor=black)
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-Churn%20Prediction-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
+![Overview](photos/1.png)
 
-**End-to-end SaaS subscription analytics — from raw synthetic data to churn prediction —
-built entirely with dbt, DuckDB, advanced SQL, and Python.**
+**What it is:** a seeded event-sourced engine, a Postgres + dbt (silver/gold) warehouse that must reproduce the
+engine's own ledger, a Streamlit CEO dashboard where you pull levers (price, marketing, trials, discounts, win-back),
+and an ML worker (churn, win-back uplift, MRR forecast) with a model registry and drift monitoring.
 
-[Business Questions](#-business-questions-answered) •
-[Key Findings](#-key-findings) •
-[Stack](#-stack) •
-[Project Structure](#-project-structure) •
-[SQL Techniques](#-advanced-sql-techniques) •
-[Churn Model](#-churn-prediction-model) •
-[Data Notes](#-data-quality--integrity)
+**What it demonstrates:**
+- Analytics engineering: layered dbt models, 15 data tests, reconciliation against an independent source of truth, a leakage guard for ML features.
+- Causal analysis with ground truth: because it is a simulator, "what would have happened" can be replayed with the same random numbers. The memo shows where naive before/after analysis fails.
+- ML done honestly: time-split validation, baselines, confidence intervals, promotion rules, drift checks, and results that are reported even when the model does not win.
 
-</div>
+**Headline findings** (simulated data; see [`docs/ANALYSIS.md`](docs/ANALYSIS.md)):
+- Paid ads barely pay back: LTV:CAC about 1.03 after 12 months.
+- A 20% new-customer discount looked twice as good as it was; 58% of discounted signups would have come anyway.
+- More marketing is not more profit: profit plateaus at $150-250/day.
+- Before/after price analysis "found" elasticities from +2.9 to -6.5; the true value is -1.6 to -2.5.
+- ML: churn AUC about 0.68; uplift targeting beats random but not a simple "most recent churners first" rule ([`docs/ML.md`](docs/ML.md)).
 
----
+**Docs:** [`docs/ANALYSIS.md`](docs/ANALYSIS.md) findings memo · [`docs/ML.md`](docs/ML.md) ML worker · [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) tables and lineage · [`docs/BEHAVIOUR.md`](docs/BEHAVIOUR.md) behaviour model checks.
 
-## 🎯 Project Overview
-
-StreamFlow is a synthetic freemium SaaS business modeled over **24 months** with
-**~5,700 customers** across four subscription tiers — Trial, Basic, Pro, and
-Usage-Based. Each tier carries distinct churn behavior, billing mechanics, and
-product engagement patterns, deliberately modeled to mirror real-world SaaS dynamics.
-
-This project was built to answer three analytical questions that appear in virtually
-every SaaS analytics role, using the modern data stack those roles actually run on.
-
-> **Framing principle:** dbt and SQL are the method. The headline is always
-> the business question being answered — not the pipeline that answers it.
-
----
-
-## ❓ Business Questions Answered
-
-### 1. Where is our MRR growing or leaking?
-Monthly recurring revenue decomposed into **new, expansion, contraction, and churn**
-components month-over-month, with running cumulative MRR and growth rate calculations.
-Built using window functions, CASE-WHEN pivoting, and LAG-based growth rate logic
-in the `fct_mrr_movements` mart.
-
-### 2. Which customer cohorts retain best — and which fall off early?
-A **24-cohort retention matrix** tracks what percentage of each signup cohort
-remains active at months 1, 3, 6, and 12 post-signup. Reveals which acquisition
-periods produced the stickiest customers and where early-life churn is concentrated.
-Built using DATE_TRUNC bucketing and cohort self-join logic in `fct_cohort_retention`.
-
-### 3. Which customers are most likely to churn, and what signals predict it?
-Logistic Regression and Gradient Boosted Classifier trained on **20 behavioral and
-demographic features** engineered from the dbt mart layer. Outputs per-customer churn
-probability scores and segments the customer base into Low / Medium / High risk buckets
-with actionable business interpretation.
-
----
-
-## 💡 Key Findings
-
-### Acquisition Channel Quality
-
-| Channel | Churn Rate | vs. Baseline |
-|---|---|---|
-| Referral | 16.0% | 🟢 −8.6% below average |
-| Organic Search | 15.4% | 🟢 −9.2% below average |
-| Partnership | 16.5% | 🟢 Slightly below average |
-| Content | 20.9% | 🟡 Near average |
-| **Paid Ads** | **24.6%** | 🔴 **+45% above referral** |
-
-> **Business implication:** Paid-ads-acquired customers churn at 1.5× the rate of
-> referral-acquired customers. Scaling paid acquisition without fixing early retention
-> actively destroys MRR. Referral and organic channels produce structurally better
-> customers — worth investing in referral incentive programs.
-
----
-
-### Tier-Level Churn Behavior
-
-| Tier | Churn Rate | Avg Tenure | Behavior Pattern |
-|---|---|---|---|
-| Basic | 20.2% | Long | Sticky post-month-3; front-loaded churn risk months 1–3 |
-| Pro | **28.0%** | Moderate | High churn + 3%/month downgrade-to-Basic pathway |
-| Usage-Based | 0% (flag) | Variable | Modeled via 60+ day activity gaps — not monthly churn |
-| Trial | N/A | 30 days | 10% → Basic, 3% → Pro, 87% drop-off |
-
-> **Business implication:** Pro tier customers churn at 38% higher rate than Basic.
-> This signals a time-to-value problem — Pro customers are not reaching the "aha moment"
-> before their first renewal decision. Onboarding investment for Pro tier has the
-> highest ROI of any retention lever available.
-
----
-
-### Churn Risk Segmentation
-
-| Risk Segment | Customers | Actual Churn Rate | Avg Tenure | Avg Usage (30d) |
-|---|---|---|---|---|
-| 🟢 Low Risk | 1,428 | 0.0% | 17.2 months | 0 events |
-| 🟡 Medium Risk | — | — | — | — |
-| 🔴 High Risk | 558 | 100% | 5.1 months | 4.0 events |
-
-> **28.1% of the active customer base** is in the high-risk segment.
-> Average tenure of 5.1 months confirms the early-tenure risk window we identified
-> in the Basic-tier churn curve (elevated churn in months 1–3).
-
----
-
-## 🛠 Stack
-
-| Layer | Tool | Purpose |
-|---|---|---|
-| Data Generation | Python 3.11 + Faker | Synthetic 5-table SaaS dataset, ~500K+ rows |
-| Containerization | Docker + docker-compose | Reproducible environment, zero host dependencies |
-| Warehouse | DuckDB (file-based) | Zero-infrastructure columnar engine; reads CSVs natively |
-| Transformation | dbt-core 1.11 + dbt-duckdb | Staging → Intermediate → Marts with tests and docs |
-| Advanced SQL | DuckDB SQL dialect | Window functions, CTEs, cohort logic, EXCEPT/INTERSECT |
-| Prediction | scikit-learn | Logistic Regression + Gradient Boosting churn classifier |
-| Visualization | matplotlib + seaborn | Feature importance, ROC curves, risk segment charts |
-
----
-
-## 📁 Project Structure
-
-```
-streamflow/
-│
-├── data/                                  # Raw synthetic CSV sources
-│   ├── customers.csv                      # 5,714 rows — signup metadata
-│   ├── subscriptions.csv                  # 6,270 rows — event-driven periods
-│   ├── billing_transactions.csv           # 19,898 rows — CUST-XXXXX ID format
-│   ├── usage_events.csv                   # ~495,000 rows — daily activity
-│   └── support_tickets.csv                # 924 rows — sparse, churn signal
-│
-├── dbt/
-│   ├── models/
-│   │   ├── staging/                       # 5 models — cleanup + ID reconciliation
-│   │   │   ├── stg_customers.sql
-│   │   │   ├── stg_subscriptions.sql
-│   │   │   ├── stg_billing_transactions.sql   ← ID mismatch resolved here
-│   │   │   ├── stg_usage_events.sql
-│   │   │   └── stg_support_tickets.sql
-│   │   │
-│   │   ├── intermediate/                  # 3 models — business logic layer
-│   │   │   ├── int_billing_reconciliation.sql  ← EXCEPT/INTERSECT validation
-│   │   │   ├── int_customer_churn_features.sql ← 20 engineered features
-│   │   │   └── int_mrr_monthly.sql
-│   │   │
-│   │   └── marts/                         # 4 models — analytical output tables
-│   │       ├── fct_subscriptions.sql      ← LAG plan-change detection
-│   │       ├── fct_mrr_movements.sql      ← running MRR + growth rate
-│   │       ├── fct_cohort_retention.sql   ← 24-cohort retention matrix
-│   │       └── dim_customers.sql          ← churn feature store
-│   │
-│   ├── tests/                             # 4 custom singular SQL assertions
-│   │   ├── assert_no_billing_orphans.sql
-│   │   ├── assert_no_usage_after_churn.sql
-│   │   ├── assert_mrr_not_negative.sql
-│   │   └── assert_retention_rate_bounded.sql
-│   │
-│   ├── dbt_project.yml
-│   ├── profiles.yml
-│   └── churn_model.py                     # Prediction model script
-│
-├── Dockerfile
-├── docker-compose.yml
-└── README.md
-```
-
----
-
-## 🔗 dbt Lineage Graph
-
-![Lineage Graph](lineage.png)
-
-> Raw CSV sources (green) → Staging models → Intermediate logic layer →
-> Analytical mart tables → dbt tests validating every critical junction.
-> Full lineage visible via `dbt docs generate`.
-
----
-
-## 🧠 Advanced SQL Techniques
-
-### Window Functions
-```sql
--- Plan-change detection using LAG in fct_subscriptions
-lag(s.tier) over (
-    partition by s.customer_id
-    order by s.start_date
-) as previous_tier
-```
-Used in `fct_subscriptions` to classify each subscription period as
-new / renewal / upgrade / downgrade / conversion without any procedural logic.
-
----
-
-```sql
--- Cumulative MRR using running window SUM in fct_mrr_movements
-sum(net_mrr_movement) over (
-    order by mrr_month
-    rows between unbounded preceding and current row
-) as cumulative_mrr
-```
-
----
-
-### Set Operations — ID Reconciliation Validation
-```sql
--- Customers in billing but NOT in customers table (should be zero after staging)
-select customer_id from billing_ids
-except
-select customer_id from customer_ids
-```
-The billing source uses `CUST-00231` string format; all other tables use integer
-`customer_id`. The staging model `stg_billing_transactions` strips the prefix and
-casts to integer. This `EXCEPT` query in `int_billing_reconciliation` confirms
-zero orphaned IDs post-reconciliation — a real, common cross-system data quality problem.
-
----
-
-### Cohort Retention Logic
-```sql
--- Cohort assignment + months-since-signup calculation
-datediff('month',
-    cast(c.cohort_month || '-01' as date),
-    s.start_date
-) as months_since_signup
-```
-Drives the 24-cohort × N-month retention matrix in `fct_cohort_retention`.
-Each cell = `active_customers / cohort_size` — the standard SaaS retention heatmap.
-
----
-
-### CTE Chains
-Every model is structured as named CTE chains — no nested subqueries.
-Example from `int_customer_churn_features`:
-
-```sql
-with customers as (select * from {{ ref('stg_customers') }}),
-     subscriptions as (select * from {{ ref('stg_subscriptions') }}),
-     tickets as (select * from {{ ref('stg_support_tickets') }}),
-     usage as (select * from {{ ref('stg_usage_events') }}),
-     billing as (select * from {{ ref('stg_billing_transactions') }}),
-     tenure as (...),
-     usage_trend as (...),
-     failed_payments as (...),
-     ticket_features as (...)
-select ... from customers
-left join tenure          using (customer_id)
-left join usage_trend     using (customer_id)
-left join failed_payments using (customer_id)
-left join ticket_features using (customer_id)
-```
-
----
-
-## 🤖 Churn Prediction Model
-
-### Approach
-Trained on behavioral and demographic features from `dim_customers` —
-the dbt mart layer acts as the feature store. Fixed observation cutoff
-(Dec 2024) used to predict churn in the subsequent window, preventing
-any data leakage from post-churn activity periods.
-
-### Features Used (20 total)
-
-| Feature | Type | Business Rationale |
-|---|---|---|
-| Usage last 30 days | Behavioral | Direct engagement signal |
-| Usage trend % change | Behavioral | Declining usage = disengagement |
-| Usage prior 30 days | Behavioral | Baseline for trend calculation |
-| Customer tenure months | Temporal | Early-life risk window |
-| Autopay enabled | Contractual | Friction to cancel = retention |
-| Failed payment count | Financial | Payment friction = churn precursor |
-| Unresolved tickets | Support | Poor experience signal |
-| Cancellation request filed | Intent | Strongest explicit signal |
-| Early tenure flag (<3mo) | Temporal | High-risk onboarding window |
-| Acquisition channel | Acquisition | Channel quality varies significantly |
-| Subscription tier | Product | Pro has structural churn problem |
-| Region | Demographic | Regional behavior differences |
-
-### Results
-
-| Model | AUC-ROC | Accuracy | Notes |
-|---|---|---|---|
-| Logistic Regression | **0.772** | 63% | Better AUC; high recall on churners |
-| Gradient Boosting | 0.733 | 81% | Better accuracy; misses churners |
-
-> **LR preferred** for this use case — class imbalance (18.6% churn rate) means
-> recall on the minority class matters more than overall accuracy.
-> A 0.772 AUC on an 18.6% base rate is a strong result for behavioral churn prediction.
-
-### Top Predictors (Gradient Boosting Feature Importance)
-
-```
-Usage in last 30 days           ████████████████████████████  0.267
-Usage trend % change            ████████████████████████      0.223
-Usage in prior 30 days          █████████████                 0.134
-Customer tenure (months)        ██████████                    0.095
-Failed payment count            ████                          0.035
-Acquired via paid ads           ████                          0.022
-On Pro tier                     ███                           0.027
-Autopay enabled                 ███                           0.031
-```
-
-### Data Leakage — Caught and Documented
-
-> Initial model run returned AUC = 1.0. Root cause identified: usage features
-> were computed relative to each customer's churn date, directly encoding the
-> target variable. Fixed by applying a fixed observation cutoff (Dec 2024) and
-> predicting churn in months 13–24 only for customers active at the cutoff.
-> The leakage catch is documented here as production-grade analytical discipline —
-> shipping a 1.0 AUC model without investigation would be the wrong call.
-
----
-
-## ✅ dbt Tests — 19/19 Passing
-
-| Test Type | Count | Examples |
-|---|---|---|
-| `unique` | 4 | `customer_id`, `subscription_id`, `mrr_month` |
-| `not_null` | 7 | All PK and critical dimension fields |
-| `accepted_values` | 3 | `status`, `is_churned`, `acquisition_channel` |
-| `relationships` | 1 | `fct_subscriptions.customer_id → dim_customers` |
-| Custom singular | 4 | See below |
-
-**Custom singular tests:**
-
-| Test | Assertion |
+| Actions | Finance & Ops |
 |---|---|
-| `assert_no_billing_orphans` | Every billing customer_id resolves to a known customer post-reconciliation |
-| `assert_no_usage_after_churn` | No usage events exist after a customer's churn date |
-| `assert_mrr_not_negative` | New and expansion MRR are never negative |
-| `assert_retention_rate_bounded` | Retention rate stays between 0–100% |
+| ![Actions](photos/2.png) | ![Finance](photos/3.png) |
+| **Analysis** | **Predict** |
+| ![Analysis](photos/4.png) | ![Predict](photos/5.png) |
 
----
+## Read this first: what the numbers mean
 
-## 📦 Data Quality & Integrity
+All data is **simulated**. Every behaviour (conversion, churn, price sensitivity, win-back
+response) comes from assumptions in [`engine/params.yaml`](engine/params.yaml), stored with each run
+in `bronze.run.params`. Findings are *consequences of those assumptions*, not discoveries about real
+customers. This is a decision sandbox and analytics/ML testbed, not evidence about the real world.
 
-### Deliberate Source Mismatch (Real-World Pattern)
-The `billing_transactions` source uses `CUST-00231` string format for customer IDs
-while all other tables use integer `customer_id`. This is a common cross-system
-integration problem in real SaaS companies (billing system vs. product database).
+## Status
 
-**Resolution:** `stg_billing_transactions` strips the `CUST-` prefix and casts to
-integer. `int_billing_reconciliation` uses `EXCEPT` to confirm zero orphaned IDs
-post-cleanup. The raw string is preserved as `customer_id_raw` for auditability.
-
-### Usage-Based Tier — Gap Detection, Not Churn Flag
-Usage-based customers don't have a meaningful monthly churn status — they're active
-when they use the product and inactive when they don't. A 60+ day activity gap
-defines "churned" for this segment. This requires different SQL logic (gap detection
-via date arithmetic) rather than a simple `status = 'churned'` filter.
-
-### Synthetic Data Volume
-
-| Table | Rows | Notes |
+| Phase | Scope | State |
 |---|---|---|
-| customers | 5,714 | Staggered signups, 24 cohorts |
-| subscriptions | 6,270 | Event-driven; ~1.1 rows/customer avg |
-| billing_transactions | 19,898 | Flat-fee tiers only; usage-based separate |
-| usage_events | ~495,000 | Daily granularity; decline baked in pre-churn |
-| support_tickets | 924 | ~12% of customers; cancellation tickets lower resolve rate |
+| 1 | Engine + event log + dbt (silver/gold) + reconciliation + tests | **Done, verified** |
+| 2 | Streamlit CEO dashboard with live sim clock (5 min = 30 sim-days) | **Done** (view + pause/resume/stop; levers come in Phase 3) |
+| 3 | Action console: levers write to `bronze.decisions`, engine applies them | **Done** |
+| 4 | P&L + cash + runway, payments / tickets / win-back models, ML snapshot + labels | **Done** |
+| 5 | ML worker: churn hazard, win-back uplift, MRR forecast; registry, champion/challenger, drift | **Done** (see `docs/ML.md`) |
 
----
+## Architecture
 
-## 🚀 Running This Project
-
-**Prerequisites:** Docker Desktop installed and running.
-
-```bash
-# Clone the repo
-git clone https://github.com/YOURUSERNAME/streamflow-analytics.git
-cd streamflow-analytics
-
-# Build and start the container
-docker compose build
-docker compose up -d
-
-# Shell into the container
-docker compose exec dbt bash
-
-# Run the full dbt pipeline
-dbt run
-dbt test
-
-# Generate lineage docs
-dbt docs generate
-
-# Run churn prediction model
-python3 churn_model.py
+```
+params.yaml + policy.yaml -> engine (pure Python, seeded)
+   -> bronze.events / decisions / ledger_daily / run_state   (Postgres, append-only)
+   -> dbt: silver (typed events, customers, SCD2 state history, MRR movements)
+        -> gold (MRR bridge, funnel, trial conversion, cohort retention, reconciliation)
 ```
 
----
+- **Counter-based RNG** (splitmix64 of seed, customer id, day, purpose): same seed under different
+  policies gives paired comparisons (common random numbers).
+- **Reconciliation**: the engine keeps its own ledger; dbt rebuilds MRR, active customers and cash
+  from events only. `gold_reconciliation` must show ~0 diffs.
+- **Levers**: `trial_campaign`, `set_price`, `marketing_spend`, `offer_discount`, `end_discount`,
+  `winback_campaign`, `stop_winback`.
 
-## 📌 Resume Bullet Reference
+## Run it (from nothing)
 
-> *For personal reference — not part of the public README*
+```powershell
+docker compose down -v            # optional: throw away any old database volume
+docker compose up -d --build
+docker compose exec app streamlit run dashboard/app.py --server.address 0.0.0.0
+```
 
-- Built end-to-end SaaS analytics pipeline using dbt-core and DuckDB;
-  modeled 500K+ rows across 5 source tables into staging, intermediate,
-  and mart layers with 19/19 dbt tests passing
-- Engineered 24-cohort retention matrix and MRR movement decomposition
-  (new/expansion/contraction/churn) using window functions, CTEs, and
-  DATE_TRUNC cohort logic in advanced SQL
-- Identified paid-ads acquisition channel as highest-churn segment (24.6%
-  vs 16.0% referral) through cohort analysis; built logistic regression churn
-  model achieving AUC-ROC 0.772 on 18.6% base churn rate
-- Resolved deliberate cross-system ID format mismatch between billing source
-  (CUST-XXXXX) and product database (integer) at the dbt staging layer;
-  validated reconciliation using EXCEPT set operation
+Open http://localhost:8501. The database is empty; the dashboard creates its tables on first load and shows
+blank charts. Click **+ New product launch** and everything starts from that moment (day 0 = 1 Jan 2020).
+dbt builds itself from the first sim-month on; you never run it by hand. The sidebar **Reset** wipes all
+runs and dbt tables again without touching Docker.
 
----
+Optional, for the engineering checks:
 
-<div align="center">
+```powershell
+docker compose exec app bash -c "cd dbt && dbt build"                    # needs a finished run
+docker compose exec app python -m engine.run --policy engine/policies/story.yaml --days 730 --fast --replace
+docker compose exec app python scripts/mutation_check.py --run-id story_s42
+docker compose exec app pytest -q
+```
 
-Built by **Tarun** · Data Analyst Portfolio Project · 2024–2025
+## Behaviour model v2 (levers act like a business would expect)
 
-</div>
+- **Popularity (0-100)**: starts at ~6 and drifts toward a target set by value for price (discounts count at half weight), paid-marketing reach, word of mouth (paying base), retention and support backlog. It scales lead volume, trial-start rate and willingness to pay, and feeds churn.
+- **Willingness to pay**: each customer has a draw around a reference price; signup and churn react to `ln(wtp / price)`. Drastic price rises stop sign-ups and push existing customers out; cuts do the opposite.
+- **Paid marketing is a bell curve**: little does nothing, moderate works, heavy spend saturates and lowers lead quality.
+- **Free trials are a date window** (from/to) so they stop on their own; arrivals are random (Poisson-like, variance/mean ~1).
+- **Win-back** response depends on recency, discount, churn reason, engagement, email fatigue (max 3 emails) and popularity.
+- **Organic return**: about 1 in 10 churned customers comes back with no email. Each churn schedules one "should I go back?" moment (median ~10 days after a card failure, ~55 days after a chosen exit), decided by price vs willingness to pay, engagement and popularity on that day. Events carry `source = organic_return`.
+- **Win-back holdout** (optional, `holdout_pct` in a policy): that share of reachable churners is never emailed and logged as `winback_holdout`. It is the randomised control group the uplift model learns from.
+- **Billing** is one charge per 30-day cycle; retries at +3/+7 days (dbt test `assert_billing_cadence`).
+
+Measured directions and shapes: `docs/BEHAVIOUR.md` (regenerate with `python scripts/behaviour_lab.py --md docs/BEHAVIOUR.md`). These are assumptions in `engine/params.yaml`, not real-world calibration.
+
+## Analysis
+
+`docs/ANALYSIS.md` is the findings memo. The numbers come from three new dbt models (`silver_spells`, `gold_churn_hazard`,
+`gold_unit_economics_monthly`) and from `scripts/analysis_ground_truth.py` (paired-replay experiments: discount incrementality,
+profit-maximising marketing spend, win-back payback and price elasticity; about 12 minutes, or `--only price` etc. for one). The dashboard has an **Analysis** tab for both.
+
+## ML worker (Phase 5)
+
+```powershell
+docker compose exec app python -m ml.worker bootstrap     # simulates the demo worlds + dbt build (a few minutes, once)
+docker compose exec app python -m ml.worker train --exclude shock_s31
+docker compose exec app python -m ml.worker cycle --run story_s42     # score + drift for one run
+docker compose exec app python -m ml.worker status
+```
+
+Three models (churn hazard, win-back uplift, MRR forecast), each with a registry, a champion and challengers, and a
+drift check. Training is time-split and never random; promotion needs a paired 90% interval above zero. The dashboard's
+**Predict** tab only reads the finished results (button **Score this run** starts a cycle). Details and honest limits: `docs/ML.md`.
+
+## Dashboard
+
+```powershell
+docker compose exec app streamlit run dashboard/app.py --server.address 0.0.0.0
+```
+
+Click **+ New product launch** for the launch screen (Day 0 = 1 Jan 2020, no customers): set opening
+prices, marketing and the trial campaign, pick the clock (10 s per sim-day = 5 min per 30 days) and launch.
+Past runs are hidden unless you tick "Show archived runs". Sidebar also has pause / resume / stop and dbt refresh.
+
+**Actions tab:** this-month panel (leads, trials, new paying, spend, cost per paying customer), the levers in
+force, and forms for trials, prices, marketing spend, discounts and win-back, each with an optional note.
+Every submit is a row in `bronze.decisions` (source `dashboard`) that the engine applies on the next sim day.
+Dotted lines on the MRR chart mark where your decisions landed. Top half is live from the engine ledger (every 2 s); bottom half
+is rebuilt by dbt from events (MRR bridge, funnel, trial conversion, cohorts) and refreshes each sim-month.
+
+## Verification (seed 42, 730 days)
+
+- `dbt build`: 51/51 pass (models + tests); every run reconciles exactly to the engine ledger (MRR, customers, cash, and each P&L cost line, day by day).
+- `pytest`: 50/50 (determinism, invariants, lever directions, organic return, win-back holdout, ML leakage and statistics).
+- Mutation check (run before the organic-return and ML changes; re-run it with `scripts/mutation_check.py --run-id story_s42`): 8 deliberate corruptions of the event log (lost churn, corrupted MRR, duplicated
+  payment, payment after churn, usage after loss, orphan event, duplicated ticket, lost win-back email);
+  all 8 caught, data restored.
+- Leakage guard: the ML snapshot's features are recomputed from raw events with a different SQL path.
+  Deliberately leaking 7 days of future into one feature made that test fail on 23,703 rows; restored, it passes.
+
+## Finance, ops and ML tables (dbt gold)
+
+- `gold_pnl_daily / monthly`: revenue (cash collected), marketing (replayed from your decisions), win-back,
+  infra, support, payment fees, profit, cash, 30-day runway.
+- `gold_payments_monthly`, `gold_tickets_monthly`, `gold_winback_monthly`.
+- `gold_customer_snapshot_weekly` (as-of features, tag `ml`) and `gold_churn_labels_30d` (the target, kept
+  apart, with `label_matured` so training never uses labels that are not yet knowable).
+- Dashboard auto-refresh skips the `ml` tag; `dbt build` builds everything.
+- Cash: `finance.starting_cash` in `params.yaml`; optional bankruptcy rule ends the run with status `bankrupt`.
+
+## Known limits
+
+- Organic return is one decision per churn with a fixed delay distribution; no reminders, no seasonality.
+- The ML models are trained on simulated worlds from the same rules, so they show how the machinery behaves, not how it would do on real customers.
+- Behaviour parameters are assumptions, not fitted to real data.
+- Lead volume and channels are simplified; no seasonality yet.
+- `legacy_v1/` is the earlier DuckDB project; its post-mortem is pending.
+
+## Dashboard design
+
+Light-only "ocean" theme, one colour per tab: Overview deep-sea blue, Actions crystal teal, Finance moss, Analysis twilight indigo, Predict coral reef.
+Every chart has titled axes with units; charts and decision forms sit on aligned cards. The categorical palette was checked for
+colour-blind separation (moss and coral are the weakest pair, so lines also differ by position and legend).
+Theme code lives in `dashboard/theme.py` and `.streamlit/config.toml`. Run Streamlit from the repo root so the config is picked up:
+
+    streamlit run dashboard/app.py

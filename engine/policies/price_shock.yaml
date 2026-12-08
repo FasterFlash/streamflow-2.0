@@ -1,0 +1,6 @@
+# A world where the CEO makes a big price move mid-run. The churn model trained on calmer worlds
+# should notice: inputs drift and its predicted churn no longer matches what happens.
+decisions:
+  - {date: 2020-01-01, lever: trial_window, params: {start: 2020-01-01, end: 2022-12-31}}
+  - {date: 2021-03-01, lever: set_price, params: {plan: basic, price: 17.0}}
+  - {date: 2021-03-01, lever: set_price, params: {plan: pro, price: 42.0}}

@@ -1,0 +1,6 @@
+[ml] refreshing dbt ml tables ...
+[ml] churn scores: 114 customers as of 2021-04-07; expected MRR lost in 30 days $96
+[ml] winback scores: 17 reachable churned customers as of 2021-12-30
+[ml] forecast (bridge) as of 2021-04-07: MRR $1,003 -> $1,196 in 90 days (80% band $1,149 to $1,295)
+[ml] drift live_08051907: ALERT  inputs moved: log_mrr has PSI 4.94
+[ml] done in 49s

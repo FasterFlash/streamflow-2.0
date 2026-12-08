@@ -2,6 +2,11 @@ streamflow:
   target: dev
   outputs:
     dev:
-      type: duckdb
-      path: /dbt/streamflow.duckdb
+      type: postgres
+      host: "{{ env_var('PGHOST', 'postgres') }}"
+      port: "{{ env_var('PGPORT', '5432') | as_number }}"
+      user: "{{ env_var('PGUSER', 'streamflow') }}"
+      password: "{{ env_var('PGPASSWORD', 'streamflow') }}"
+      dbname: "{{ env_var('PGDATABASE', 'streamflow') }}"
+      schema: public
       threads: 4

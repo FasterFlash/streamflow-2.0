@@ -1,0 +1,7 @@
+# A/B world for the uplift model. Trials always on. From day 150 a win-back campaign runs with a
+# 40% HOLDOUT: each churner who becomes reachable is flipped into a control group (never emailed,
+# logged as winback_holdout) or the email group. Random assignment is what lets the uplift model learn
+# who the email truly helps, not just who comes back anyway.
+decisions:
+  - {date: 2020-01-01, lever: trial_window, params: {start: 2020-01-01, end: 2022-12-31}}
+  - {date: 2020-05-30, lever: winback_campaign, params: {daily_spend: 40, discount_pct: 0.25, months: 3, holdout_pct: 0.4}}

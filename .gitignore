@@ -1,8 +1,12 @@
-*.duckdb
-*.duckdb.wal
-dbt/target/
-dbt/logs/
-dbt/.user.yml
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
 .env
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+legacy_v1/*.duckdb
+engine_*.log
+dbt_refresh.log

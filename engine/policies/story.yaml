@@ -1,0 +1,13 @@
+# The CEO story from the brief, as a scripted policy:
+#  Jan   launch with a free-trial month
+#  Feb   no trials: nobody new, only retention of January's customers
+#  Mar   trials back on, with a launch discount on new signups
+#  Feb+  win-back emails (with a discount) to anyone who churned
+#  Jul   price rise on Basic (a test of price sensitivity)
+decisions:
+  - {date: 2020-01-01, lever: trial_window, params: {start: 2020-01-01, end: 2020-01-31}}
+  - {date: 2020-02-10, lever: winback_campaign, params: {daily_spend: 40, discount_pct: 0.25, months: 3}}
+  - {date: 2020-03-01, lever: trial_window, params: {start: 2020-03-01, end: 2021-12-31}}
+  - {date: 2020-03-01, lever: offer_discount, params: {plan: basic, pct: 0.30, audience: new, months: 3}}
+  - {date: 2020-06-01, lever: end_discount, params: {}}
+  - {date: 2020-07-01, lever: set_price, params: {plan: basic, price: 12.0}}

@@ -1,0 +1,15 @@
+# StreamFlow is a light-only app. Run Streamlit from the repo root so this file is picked up.
+[theme]
+base = "light"
+primaryColor = "#0e93a6"
+linkColor = "#0e93a6"
+backgroundColor = "#f3f8fb"
+secondaryBackgroundColor = "#e4f1f7"
+textColor = "#10324a"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

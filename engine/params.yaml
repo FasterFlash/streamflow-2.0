@@ -1,0 +1,155 @@
+# =============================================================================
+# StreamFlow market model  -  EVERY NUMBER HERE IS AN ASSUMPTION.
+#
+# Nothing below is measured from a real business. These are the behavioural
+# rules of the simulated world. Dashboards built on this world show the
+# consequences of these assumptions + the CEO's decisions, not discoveries.
+# The whole file is stored in bronze.run.params for every run, so any result
+# can be traced to the exact assumptions that produced it.
+# =============================================================================
+
+run:
+  start_date: 2020-01-01        # product launch
+  seed: 42
+
+sim:
+  trial_days: 30
+  billing_cycle_days: 30        # simplification: 30-day cycles, not calendar months
+  seconds_per_day: 10           # live pace: 5 real minutes = 30 sim-days
+
+catalog:                         # starting list prices (currency-agnostic units)
+  list: {basic: 10.0, pro: 25.0}
+  reference: {basic: 10.0, pro: 25.0}   # price level customers are "used to"
+
+leads:
+  slots: {organic: 300, paid_ads: 300, referral: 200, content: 200}  # caps/day
+  organic_per_day: 6.0
+  organic_growth_per_day: 0.0            # organic growth now comes from POPULARITY, not the calendar
+  content_per_day: 3.0
+  content_growth_per_day: 0.002          # a content library does build up with time
+  paid_leads_coeff: 1.6                  # leads/day = coeff * spend^exp * exp(-spend/saturation) * brand
+  paid_leads_exp: 0.65                   # diminishing returns on ad spend
+  paid_saturation_spend: 2000            # past ~exp*saturation $/day (~1300) extra spend LOSES leads
+                                         # (audience exhaustion, ad fatigue): a bell curve
+  referral_per_active_paying_per_day: 0.004
+  baseline_marketing_spend_per_day: 80.0
+
+funnel:
+  trial_start_prob: 0.40                 # lead starts a trial when trials are on
+  direct_logit0: -4.6                    # lead buys without a trial (~1%)
+  convert_logit0: -2.0                   # trial -> paid at reference price (~12%)
+  channel_effect: {organic: 0.0, paid_ads: -0.35, referral: 0.45, content: 0.10}
+  engagement_effect: 1.2                 # logit per unit of (engagement - 0.5)
+  wtp_sigma: 0.45                        # spread of willingness-to-pay across people (log scale)
+  wtp_effect: 1.7                        # logit per ln(willingness-to-pay / price actually asked)
+  discount_effect: 0.8                   # extra "deal" urgency beyond the lower price itself
+  paid_quality_penalty: 0.45             # the more you push ads, the colder the audience
+  paid_quality_scale: 250                # spend scale for that effect
+  plan_pro_share: 0.25
+  autopay_share: 0.70
+
+engagement:                              # latent, observed only via noisy usage
+  mu_mean: 0.55
+  mu_sd: 0.20
+  reversion: 0.15                        # weekly pull toward customer's mean
+  noise_sd: 0.06
+  shock_prob_weekly: 0.012               # sudden disengagement
+  shock_size: 0.30
+  sessions_per_week_at_e1: 14
+  pro_session_multiplier: 1.2
+
+churn:                                   # evaluated at each renewal
+  logit0: -3.4
+  early_bump: 1.6                        # extra hazard in first cycles
+  early_decay_cycles: 2.5
+  engagement_effect: -2.8
+  pro_plan: 0.30
+  channel_effect: {organic: -0.10, paid_ads: 0.45, referral: -0.35, content: 0.10}
+  autopay_effect: -0.50
+  wtp_effect: 1.3                        # logit per ln(price asked / this customer's willingness-to-pay)
+  price_hike_shock: 1.6                  # logit per ln(new price / old price) when raised
+  discount_expiry_shock: 0.8
+  unresolved_ticket_effect: 0.9
+  unresolved_ticket_days: 7
+  frailty_sd: 0.5                        # unobserved per-customer heterogeneity
+
+plan_switch:
+  upgrade_logit0: -4.5                   # basic -> pro at renewal
+  downgrade_logit0: -3.8                 # pro -> basic at renewal
+  engagement_effect: 1.5
+
+payments:
+  fail_base: 0.03
+  fail_no_autopay_extra: 0.03
+  retry_offsets_days: [3, 7]
+  retry_success_prob: 0.50
+
+support:
+  ticket_weekly_base: 0.012
+  ticket_weekly_disengaged: 0.030        # added * (1 - engagement)
+  resolve_days_median: 2.5
+  resolve_days_sigma: 0.8                # lognormal
+  categories: {billing: 0.30, technical: 0.40, how_to: 0.20, account: 0.10}
+
+winback:
+  cost_per_email: 0.40
+  eligible_window_days: 120
+  cooldown_days: 45
+  logit0: -4.2
+  recency_effect: 1.6                    # * exp(-days_since_churn / 30)
+  discount_effect: 1.2                   # coupon appeal beyond the lower price itself
+  involuntary_effect: 0.9                # payment-failure churners are warmer
+  wtp_effect: 1.5                        # price-driven churners need an affordable price to return
+  engagement_effect: 1.0                 # people who used it a lot are easier to win back
+  fatigue_per_email: 0.55                # each earlier email makes the next less welcome
+  max_emails: 3                          # after this they unsubscribe
+  popularity_effect: 1.0                 # logit per 100 popularity points above/below 50
+  response_delay_days: [1, 7]
+
+organic_return:                         # churned customers who come back with NO email
+  # At churn each customer gets one "should I go back?" moment, some days later. Card problems get sorted
+  # out fast; people who chose to leave take longer. The decision then uses the world as it is that day.
+  involuntary_median_days: 10
+  voluntary_median_days: 55
+  delay_sigma: 0.7                       # lognormal spread of the delay
+  max_delay_days: 240
+  logit0: -2.9                           # baseline pull to return
+  involuntary_effect: 1.1                # lapsed card: they never decided to leave
+  wtp_effect: 1.2                        # logit per ln(willingness-to-pay / price today)
+  engagement_effect: 1.4                 # people who loved it come back
+  popularity_effect: 1.2                 # logit per 100 popularity points above/below 50
+  repeat_penalty: 0.7                    # each earlier return makes another one less likely
+
+costs:                                   # used by the ledger / future P&L
+  infra_per_paying_per_day: 0.08
+  support_per_ticket: 4.0
+  payment_fee_pct: 0.029
+  payment_fee_fixed: 0.30
+
+finance:                                 # the CEO's bank account (assumptions)
+  starting_cash: 25000
+  bankruptcy_enabled: false              # true = run ends with status 'bankrupt' when cash < 0
+
+popularity:                              # 0-100 brand strength; moves slowly toward a target
+  start: 6                               # a brand-new product is nearly unknown
+  rate_per_day: 0.032                    # share of the gap to target closed per day (~30 day time constant)
+  max_step_per_day: 2.0
+  # target = 100 * sigmoid(b0 + b_price*value + b_marketing*reach + b_wom*word_of_mouth
+  #                        + b_retention*(retention - neutral) - b_support*ticket_backlog)
+  b0: -2.1
+  b_price: 0.9                           # value = -ln(price index); cheap vs reference = positive
+  b_marketing: 1.3                       # reach = tanh(spend/200) * exp(-(spend/2500)^2): too much backfires
+  b_word_of_mouth: 2.6                   # tanh(paying customers / 200): happy customers spread the word
+  b_retention: 6.0
+  b_support: 4.0
+  marketing_tanh_scale: 200
+  marketing_overspend_scale: 2500
+  wom_scale_paying: 200
+  discount_weight: 0.5                   # a temporary discount shapes brand value only half as much as a real price cut
+  retention_neutral: 0.93                # 1 - (churned in 30d / paying) where retention adds nothing
+  # what popularity does to behaviour (all equal 1.0 at popularity 50)
+  organic_lead_mult: {lo: 0.15, span: 1.7}   # organic/content/referral leads = lo + span*P/100
+  paid_lead_mult: {lo: 0.60, span: 0.8}
+  trial_start_mult: {lo: 0.60, span: 0.8}
+  value_mult: {lo: 0.70, span: 0.60}     # willingness-to-pay scales this much with popularity
+  churn_effect: 0.6                      # logit per (P-50)/100, negative = fewer churners when popular

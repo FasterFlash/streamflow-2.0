@@ -1,0 +1,216 @@
+==================== 2026-07-01T16:00:57.497834Z | 97ad3978-bc11-4f01-948b-b655277ff0f8 ====================
+16:00:57.499909 [info ]: Starting dbt LSP server
+16:00:57.500602 [info ]: Connecting to LSP client on port 8000
+16:00:57.504299 [info ]: Successfully connected to LSP client
+16:00:57.504420 [info ]: Creating LSP service...
+16:00:57.586433 [info ]: Creating LSP server...
+16:00:57.586456 [info ]: Starting LSP server...
+16:00:57.704827 [info ]: Loading profiles.yml
+16:00:59.257023 [info ]: Started loading project
+16:00:59.258255 [info ]: Loading profiles.yml
+16:00:59.273070 [debug]:    Started loading packages
+16:00:59.279196 [debug]:     Loaded [  0.01s] packages
+16:00:59.291085 [info ]: Started parsing
+16:00:59.338055 [info ]: Finished loading project [  0.08s]
+16:00:59.355129 [debug]: Finished parsing models\marts\schema.yml [  0.01s]
+16:00:59.356131 [debug]: Finished parsing models\sources.yml [  0.00s]
+16:00:59.380356 [debug]: Finished parsing models\intermediate\int_billing_reconciliation.sql [  0.01s]
+16:00:59.381261 [debug]: Finished parsing models\intermediate\int_customer_churn_features.sql [  0.00s]
+16:00:59.382561 [debug]: Finished parsing models\intermediate\int_mrr_monthly.sql [  0.00s]
+16:00:59.383554 [debug]: Finished parsing models\marts\dim_customers.sql [  0.00s]
+16:00:59.384542 [debug]: Finished parsing models\marts\fct_cohort_retention.sql [  0.00s]
+16:00:59.385339 [debug]: Finished parsing models\marts\fct_mrr_movements.sql [  0.00s]
+16:00:59.385923 [debug]: Finished parsing models\marts\fct_subscriptions.sql [  0.00s]
+16:00:59.386347 [debug]: Finished parsing models\staging\stg_billing_transactions.sql [  0.00s]
+16:00:59.386707 [debug]: Finished parsing models\staging\stg_customers.sql [  0.00s]
+16:00:59.387171 [debug]: Finished parsing models\staging\stg_subscriptions.sql [  0.00s]
+16:00:59.387695 [debug]: Finished parsing models\staging\stg_support_tickets.sql [  0.00s]
+16:00:59.401233 [debug]: Finished parsing models\staging\stg_usage_events.sql [  0.01s]
+16:00:59.402306 [debug]: Finished parsing tests\assert_mrr_not_negative.sql [  0.00s]
+16:00:59.403063 [debug]: Finished parsing tests\assert_no_billing_orphans.sql [  0.00s]
+16:00:59.403547 [debug]: Finished parsing tests\assert_no_usage_after_churn.sql [  0.00s]
+16:00:59.406524 [debug]: Finished parsing tests\assert_retention_rate_bounded.sql [  0.00s]
+16:00:59.414406 [info ]: Finished parsing [  0.12s]
+16:00:59.418231 [info ]: Cached model count updated: 12 models (estimate)
+16:00:59.418265 [info ]: Cached model count updated: 12 models (accurate)
+16:00:59.420762 [info ]: Started scheduling
+16:00:59.425488 [info ]: Finished scheduling [  0.00s]
+16:00:59.425916 [debug]: Compilation - 1 nodes selected: {"model.streamflow.stg_customers"}
+16:00:59.426352 [info ]: Started scheduling
+16:00:59.426726 [info ]: Finished scheduling [  0.00s]
+16:00:59.641559 [info ]: Started building task graph
+16:00:59.644144 [info ]: Finished building task graph [  0.00s]
+16:00:59.648755 [info ]: Started rendering (1 nodes)
+16:00:59.649689 [info ]: Started model main.stg_customers
+16:00:59.650519 [debug]: Started rendering model main.stg_customers
+16:00:59.657443 [debug]: Compiled SQL for node model.streamflow.stg_customers at target\.lsp\compiled\streamflow\models\staging\stg_customers.sql
+16:00:59.659445 [debug]: Finished rendering [  0.01s] model main.stg_customers [success]
+16:00:59.659478 [info ]: Finished rendering [  0.01s] (1 nodes, 0 skipped, 0 errors)
+16:00:59.659667 [info ]: Started analyzing (1 nodes)
+16:00:59.659683 [debug]: Started analyzing model main.stg_customers
+16:00:59.685794 [debug]: Finished analyzing [  0.03s] model main.stg_customers [success]
+16:00:59.685830 [info ]: Finished analyzing [  0.03s] (1 nodes, 0 skipped, 0 errors)
+16:00:59.685843 [info ]:  Succeeded [  0.03s] model main.stg_customers (view)
+16:00:59.693616 [info ]: Started scheduling
+16:00:59.693681 [info ]: Finished scheduling [  0.00s]
+16:00:59.694042 [info ]: Cached model count updated: 12 models (accurate)
+16:01:01.256024 [info ]: Started loading project
+16:01:01.256608 [info ]: Loading profiles.yml
+16:01:01.287980 [info ]: Cached model count updated: 12 models (estimate)
+16:01:01.288023 [info ]: Cached model count updated: 12 models (accurate)
+16:01:01.288116 [info ]: Started scheduling
+16:01:01.288332 [info ]: Finished scheduling [  0.00s]
+16:01:01.288360 [debug]: Compilation - 6 nodes selected: {"model.streamflow.dim_customers", "model.streamflow.fct_cohort_retention", "model.streamflow.fct_subscriptions", "model.streamflow.int_billing_reconciliation", "model.streamflow.int_customer_churn_features", "model.streamflow.stg_customers"}
+16:01:01.495120 [info ]: Started building task graph
+16:01:01.495881 [info ]: Finished building task graph [  0.00s]
+16:01:01.496123 [info ]: Started rendering (6 nodes)
+16:01:01.496153 [info ]: Started model main.int_billing_reconciliation
+16:01:01.496168 [debug]: Started rendering model main.int_billing_reconciliation
+16:01:01.496198 [info ]: Started model main.fct_subscriptions
+16:01:01.496206 [debug]: Started rendering model main.fct_subscriptions
+16:01:01.496217 [info ]: Started model main.fct_cohort_retention
+16:01:01.496240 [debug]: Started rendering model main.fct_cohort_retention
+16:01:01.496252 [info ]: Started model main.dim_customers
+16:01:01.496258 [debug]: Started rendering model main.dim_customers
+16:01:01.496272 [info ]: Started model main.int_customer_churn_features
+16:01:01.496280 [debug]: Started rendering model main.int_customer_churn_features
+16:01:01.496289 [info ]: Started model main.stg_customers
+16:01:01.496295 [debug]: Started rendering model main.stg_customers
+16:01:01.496333 [info ]: Finished loading project [  0.24s]
+16:01:01.498748 [debug]: Compiled SQL for node model.streamflow.stg_customers at target\.lsp\compiled\streamflow\models\staging\stg_customers.sql
+16:01:01.498898 [debug]: Finished rendering [  0.00s] model main.stg_customers [success]
+16:01:01.498941 [info ]: Started analyzing (6 nodes)
+16:01:01.498958 [debug]: Started analyzing model main.stg_customers
+16:01:01.499484 [debug]: Finished analyzing [  0.00s] model main.stg_customers [success]
+16:01:01.499512 [info ]:  Succeeded [  0.00s] model main.stg_customers (view)
+16:01:01.501698 [debug]: Compiled SQL for node model.streamflow.int_customer_churn_features at target\.lsp\compiled\streamflow\models\intermediate\int_customer_churn_features.sql
+16:01:01.501852 [debug]: Compiled SQL for node model.streamflow.fct_subscriptions at target\.lsp\compiled\streamflow\models\marts\fct_subscriptions.sql
+16:01:01.501898 [debug]: Compiled SQL for node model.streamflow.dim_customers at target\.lsp\compiled\streamflow\models\marts\dim_customers.sql
+16:01:01.501921 [debug]: Finished rendering [  0.01s] model main.int_customer_churn_features [success]
+16:01:01.501962 [debug]: Started analyzing model main.int_customer_churn_features
+16:01:01.501991 [debug]: Finished rendering [  0.01s] model main.fct_subscriptions [success]
+16:01:01.502005 [debug]: Started analyzing model main.fct_subscriptions
+16:01:01.502008 [debug]: Compiled SQL for node model.streamflow.int_billing_reconciliation at target\.lsp\compiled\streamflow\models\intermediate\int_billing_reconciliation.sql
+16:01:01.502022 [debug]: Finished rendering [  0.01s] model main.dim_customers [success]
+16:01:01.502031 [debug]: Started analyzing model main.dim_customers
+16:01:01.502244 [debug]: Finished rendering [  0.01s] model main.int_billing_reconciliation [success]
+16:01:01.502308 [debug]: Started analyzing model main.int_billing_reconciliation
+16:01:01.504053 [debug]: Compiled SQL for node model.streamflow.fct_cohort_retention at target\.lsp\compiled\streamflow\models\marts\fct_cohort_retention.sql
+16:01:01.504228 [debug]: Finished analyzing [  0.00s] model main.dim_customers [success]
+16:01:01.504255 [info ]:  Succeeded [  0.01s] model main.dim_customers (table)
+16:01:01.504283 [debug]: Finished rendering [  0.01s] model main.fct_cohort_retention [success]
+16:01:01.504292 [info ]: Finished rendering [  0.01s] (6 nodes, 0 skipped, 0 errors)
+16:01:01.504342 [debug]: Started analyzing model main.fct_cohort_retention
+16:01:01.510618 [debug]: Finished analyzing [  0.01s] model main.int_billing_reconciliation [success]
+16:01:01.510662 [info ]:  Succeeded [  0.01s] model main.int_billing_reconciliation (view)
+16:01:01.529443 [debug]: Finished analyzing [  0.03s] model main.fct_cohort_retention [success]
+16:01:01.529482 [info ]:  Succeeded [  0.03s] model main.fct_cohort_retention (table)
+16:01:01.529944 [debug]: Finished analyzing [  0.03s] model main.fct_subscriptions [success]
+16:01:01.529974 [info ]:  Succeeded [  0.03s] model main.fct_subscriptions (table)
+16:01:01.551216 [debug]: Finished analyzing [  0.05s] model main.int_customer_churn_features [success]
+16:01:01.551270 [info ]: Finished analyzing [  0.05s] (6 nodes, 0 skipped, 0 errors)
+16:01:01.551284 [info ]:  Succeeded [  0.05s] model main.int_customer_churn_features (view)
+16:01:01.561680 [info ]: Started scheduling
+16:01:01.561812 [info ]: Finished scheduling [  0.00s]
+16:01:01.566000 [info ]: Cached model count updated: 12 models (accurate)
+16:01:03.111609 [info ]: Started loading project
+16:01:03.112284 [info ]: Loading profiles.yml
+16:01:03.130230 [info ]: Cached model count updated: 12 models (estimate)
+16:01:03.130253 [info ]: Cached model count updated: 12 models (accurate)
+16:01:03.130299 [info ]: Started scheduling
+16:01:03.130412 [info ]: Finished scheduling [  0.00s]
+16:01:03.130433 [debug]: Compilation - 12 nodes selected: {"model.streamflow.dim_customers", "model.streamflow.fct_cohort_retention", "model.streamflow.fct_mrr_movements", "model.streamflow.fct_subscriptions", "model.streamflow.int_billing_reconciliation", "model.streamflow.int_customer_churn_features", "model.streamflow.int_mrr_monthly", "model.streamflow.stg_billing_transactions", "model.streamflow.stg_customers", "model.streamflow.stg_subscriptions", "model.streamflow.stg_support_tickets", "model.streamflow.stg_usage_events"}
+16:01:03.266891 [info ]: Started building task graph
+16:01:03.267676 [info ]: Finished building task graph [  0.00s]
+16:01:03.267853 [info ]: Started rendering (12 nodes)
+16:01:03.267873 [info ]: Started model main.int_billing_reconciliation
+16:01:03.267884 [debug]: Started rendering model main.int_billing_reconciliation
+16:01:03.267904 [info ]: Started model main.fct_subscriptions
+16:01:03.267912 [debug]: Started rendering model main.fct_subscriptions
+16:01:03.267919 [info ]: Started model main.fct_mrr_movements
+16:01:03.267924 [debug]: Started rendering model main.fct_mrr_movements
+16:01:03.267930 [info ]: Started model main.int_mrr_monthly
+16:01:03.267935 [debug]: Started rendering model main.int_mrr_monthly
+16:01:03.267940 [info ]: Started model main.fct_cohort_retention
+16:01:03.267945 [debug]: Started rendering model main.fct_cohort_retention
+16:01:03.267951 [info ]: Started model main.dim_customers
+16:01:03.267954 [debug]: Started rendering model main.dim_customers
+16:01:03.267949 [info ]: Finished loading project [  0.16s]
+16:01:03.267960 [info ]: Started model main.int_customer_churn_features
+16:01:03.267964 [debug]: Started rendering model main.int_customer_churn_features
+16:01:03.267970 [info ]: Started model main.stg_usage_events
+16:01:03.267974 [debug]: Started rendering model main.stg_usage_events
+16:01:03.267980 [info ]: Started model main.stg_support_tickets
+16:01:03.267984 [debug]: Started rendering model main.stg_support_tickets
+16:01:03.267990 [info ]: Started model main.stg_subscriptions
+16:01:03.267993 [debug]: Started rendering model main.stg_subscriptions
+16:01:03.267999 [info ]: Started model main.stg_customers
+16:01:03.268002 [debug]: Started rendering model main.stg_customers
+16:01:03.268010 [info ]: Started model main.stg_billing_transactions
+16:01:03.268013 [debug]: Started rendering model main.stg_billing_transactions
+16:01:03.268846 [debug]: Compiled SQL for node model.streamflow.stg_customers at target\.lsp\compiled\streamflow\models\staging\stg_customers.sql
+16:01:03.268928 [debug]: Finished rendering [  0.00s] model main.stg_customers [success]
+16:01:03.268958 [info ]: Started analyzing (12 nodes)
+16:01:03.268967 [debug]: Started analyzing model main.stg_customers
+16:01:03.269052 [debug]: Compiled SQL for node model.streamflow.fct_cohort_retention at target\.lsp\compiled\streamflow\models\marts\fct_cohort_retention.sql
+16:01:03.269092 [debug]: Compiled SQL for node model.streamflow.int_customer_churn_features at target\.lsp\compiled\streamflow\models\intermediate\int_customer_churn_features.sql
+16:01:03.269097 [debug]: Compiled SQL for node model.streamflow.fct_subscriptions at target\.lsp\compiled\streamflow\models\marts\fct_subscriptions.sql
+16:01:03.269103 [debug]: Compiled SQL for node model.streamflow.dim_customers at target\.lsp\compiled\streamflow\models\marts\dim_customers.sql
+16:01:03.269122 [debug]: Finished rendering [  0.00s] model main.fct_cohort_retention [success]
+16:01:03.269161 [debug]: Started analyzing model main.fct_cohort_retention
+16:01:03.269167 [debug]: Compiled SQL for node model.streamflow.int_billing_reconciliation at target\.lsp\compiled\streamflow\models\intermediate\int_billing_reconciliation.sql
+16:01:03.269187 [debug]: Finished rendering [  0.00s] model main.int_customer_churn_features [success]
+16:01:03.269200 [debug]: Started analyzing model main.int_customer_churn_features
+16:01:03.269215 [debug]: Finished rendering [  0.00s] model main.fct_subscriptions [success]
+16:01:03.269242 [debug]: Started analyzing model main.fct_subscriptions
+16:01:03.269258 [debug]: Finished rendering [  0.00s] model main.dim_customers [success]
+16:01:03.269266 [debug]: Started analyzing model main.dim_customers
+16:01:03.269278 [debug]: Finished rendering [  0.00s] model main.int_billing_reconciliation [success]
+16:01:03.269285 [debug]: Started analyzing model main.int_billing_reconciliation
+16:01:03.269358 [debug]: Finished analyzing [  0.00s] model main.stg_customers [success]
+16:01:03.269377 [info ]:  Succeeded [-------] model main.stg_customers (view)
+16:01:03.269400 [debug]: Finished analyzing [  0.00s] model main.dim_customers [success]
+16:01:03.269410 [info ]:  Succeeded [  0.00s] model main.dim_customers (table)
+16:01:03.269692 [debug]: Compiled SQL for node model.streamflow.fct_mrr_movements at target\.lsp\compiled\streamflow\models\marts\fct_mrr_movements.sql
+16:01:03.269778 [debug]: Finished rendering [  0.00s] model main.fct_mrr_movements [success]
+16:01:03.269799 [debug]: Started analyzing model main.fct_mrr_movements
+16:01:03.269969 [debug]: Finished analyzing [  0.00s] model main.int_billing_reconciliation [success]
+16:01:03.269997 [info ]:  Succeeded [  0.00s] model main.int_billing_reconciliation (view)
+16:01:03.270146 [debug]: Finished analyzing [  0.00s] model main.fct_cohort_retention [success]
+16:01:03.270170 [info ]:  Succeeded [  0.00s] model main.fct_cohort_retention (table)
+16:01:03.270175 [debug]: Compiled SQL for node model.streamflow.int_mrr_monthly at target\.lsp\compiled\streamflow\models\intermediate\int_mrr_monthly.sql
+16:01:03.270254 [debug]: Finished rendering [  0.00s] model main.int_mrr_monthly [success]
+16:01:03.270286 [debug]: Started analyzing model main.int_mrr_monthly
+16:01:03.270396 [debug]: Compiled SQL for node model.streamflow.stg_usage_events at target\.lsp\compiled\streamflow\models\staging\stg_usage_events.sql
+16:01:03.270510 [debug]: Finished rendering [  0.00s] model main.stg_usage_events [success]
+16:01:03.270540 [debug]: Started analyzing model main.stg_usage_events
+16:01:03.270614 [debug]: Finished analyzing [  0.00s] model main.fct_subscriptions [success]
+16:01:03.270634 [info ]:  Succeeded [  0.00s] model main.fct_subscriptions (table)
+16:01:03.270791 [debug]: Finished analyzing [  0.00s] model main.stg_usage_events [success]
+16:01:03.270808 [info ]:  Succeeded [  0.00s] model main.stg_usage_events (view)
+16:01:03.271168 [debug]: Finished analyzing [  0.00s] model main.int_customer_churn_features [success]
+16:01:03.271168 [debug]: Compiled SQL for node model.streamflow.stg_billing_transactions at target\.lsp\compiled\streamflow\models\staging\stg_billing_transactions.sql
+16:01:03.271188 [info ]:  Succeeded [  0.00s] model main.int_customer_churn_features (view)
+16:01:03.271262 [debug]: Finished rendering [  0.00s] model main.stg_billing_transactions [success]
+16:01:03.271286 [debug]: Started analyzing model main.stg_billing_transactions
+16:01:03.271398 [debug]: Compiled SQL for node model.streamflow.stg_subscriptions at target\.lsp\compiled\streamflow\models\staging\stg_subscriptions.sql
+16:01:03.271427 [debug]: Compiled SQL for node model.streamflow.stg_support_tickets at target\.lsp\compiled\streamflow\models\staging\stg_support_tickets.sql
+16:01:03.271496 [debug]: Finished rendering [  0.00s] model main.stg_subscriptions [success]
+16:01:03.271520 [debug]: Started analyzing model main.stg_subscriptions
+16:01:03.271535 [debug]: Finished rendering [  0.00s] model main.stg_support_tickets [success]
+16:01:03.271545 [info ]: Finished rendering [  0.00s] (12 nodes, 0 skipped, 0 errors)
+16:01:03.271553 [debug]: Started analyzing model main.stg_support_tickets
+16:01:03.271765 [debug]: Finished analyzing [  0.00s] model main.stg_support_tickets [success]
+16:01:03.271780 [info ]:  Succeeded [  0.00s] model main.stg_support_tickets (view)
+16:01:03.271849 [debug]: Finished analyzing [  0.00s] model main.stg_subscriptions [success]
+16:01:03.271862 [info ]:  Succeeded [  0.00s] model main.stg_subscriptions (view)
+16:01:03.272918 [debug]: Finished analyzing [  0.00s] model main.stg_billing_transactions [success]
+16:01:03.272948 [info ]:  Succeeded [  0.00s] model main.stg_billing_transactions (view)
+16:01:03.273331 [debug]: Finished analyzing [  0.00s] model main.int_mrr_monthly [success]
+16:01:03.273352 [info ]:  Succeeded [  0.01s] model main.int_mrr_monthly (view)
+16:01:03.282673 [debug]: Finished analyzing [  0.01s] model main.fct_mrr_movements [success]
+16:01:03.282701 [info ]: Finished analyzing [  0.01s] (12 nodes, 0 skipped, 0 errors)
+16:01:03.282709 [info ]:  Succeeded [  0.01s] model main.fct_mrr_movements (table)
+16:01:03.285439 [info ]: Started scheduling
+16:01:03.285520 [info ]: Finished scheduling [  0.00s]
+16:01:03.286601 [info ]: Cached model count updated: 12 models (accurate)

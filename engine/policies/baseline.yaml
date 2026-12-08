@@ -1,0 +1,3 @@
+# Baseline: launch with a free-trial campaign and leave everything alone.
+decisions:
+  - {date: 2020-01-01, lever: trial_campaign, params: {enabled: true}}

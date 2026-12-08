@@ -1,0 +1,7 @@
+streamflow:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: /dbt/streamflow.duckdb
+      threads: 4

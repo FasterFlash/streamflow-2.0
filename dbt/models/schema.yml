@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: silver_events
+    columns:
+      - name: event_key
+        data_tests: [unique, not_null]
+      - name: sim_date
+        data_tests: [not_null]
+
+  - name: silver_customers
+    columns:
+      - name: customer_id
+        data_tests: [not_null]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [organic, paid_ads, referral, content]
+
+  - name: silver_customer_state_history
+    description: "SCD Type 2. valid_from inclusive, valid_to exclusive (NULL = current)."
+    columns:
+      - name: state
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [trial, lost, paying, churned]
+
+  - name: silver_mrr_movements
+    columns:
+      - name: movement_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [new, reactivation, expansion, contraction, churn]
+
+  - name: gold_mrr_bridge_monthly
+    columns:
+      - name: closing_mrr
+        data_tests: [not_null]
+
+  - name: gold_reconciliation
+    description: "dbt-rebuilt numbers vs the engine's own ledger. All diffs must be ~0."
+
+  - name: silver_spells
+    description: "One row per paying spell (start -> churn or censored). Rebuilt from events."
+    columns:
+      - name: customer_id
+        data_tests: [not_null]
+      - name: end_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [voluntary, involuntary]
+              config:
+                where: "end_reason is not null"

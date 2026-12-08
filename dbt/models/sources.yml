@@ -1,16 +1,40 @@
 version: 2
 
 sources:
-  - name: raw
-    description: "Raw StreamFlow CSV sources loaded via DuckDB"
+  - name: bronze
+    description: >
+      Append-only facts written by the simulation engine. `events` is the
+      customer lifecycle log. `ledger_daily` is the engine's own bookkeeping of
+      the truth, used only to reconcile the numbers dbt rebuilds from events.
     tables:
-      - name: customers
-        description: "One row per customer, signup metadata"
-      - name: subscriptions
-        description: "Event-driven subscription periods"
-      - name: billing_transactions
-        description: "Billing records — note CUST-XXXXX ID format mismatch"
-      - name: usage_events
-        description: "Daily usage activity events"
-      - name: support_tickets
-        description: "Customer support ticket log"
+      - name: events
+        columns:
+          - name: run_id
+            data_tests: [not_null]
+          - name: event_seq
+            data_tests: [not_null]
+          - name: customer_id
+            data_tests: [not_null]
+          - name: event_type
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values:
+                      - lead_created
+                      - trial_started
+                      - trial_expired
+                      - subscription_started
+                      - subscription_churned
+                      - payment_succeeded
+                      - payment_failed
+                      - mrr_changed
+                      - plan_changed
+                      - usage_week
+                      - ticket_opened
+                      - ticket_resolved
+                      - winback_email_sent
+                      - winback_holdout
+      - name: ledger_daily
+      - name: decisions
+      - name: run
